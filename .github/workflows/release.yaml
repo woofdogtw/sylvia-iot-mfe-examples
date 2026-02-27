@@ -1,0 +1,92 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+env:
+  GHR_VER: v0.17.0
+  BIN_DIR: dist
+
+jobs:
+  release:
+    name: Publish GitHub Release
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Build app-demo
+        run: |
+          cd app-demo
+          npm ci
+          npm run build
+
+      - name: Build lora-ifroglab
+        run: |
+          cd lora-ifroglab
+          npm ci
+          npm run build
+
+      - name: Prepare release artifacts
+        run: |
+          TAG=${GITHUB_REF#refs/tags/}
+          VER=${TAG#v}
+          mkdir -p $BIN_DIR/tmp
+
+          cp app-demo/dist/plugin.js $BIN_DIR/tmp/plugin-app-demo.js
+          tar cf $BIN_DIR/plugin-app-demo-$TAG.tar -C $BIN_DIR/tmp plugin-app-demo.js
+          xz -z -9 -e $BIN_DIR/plugin-app-demo-$TAG.tar
+
+          cp lora-ifroglab/dist/plugin.js $BIN_DIR/tmp/plugin-lora-ifroglab.js
+          tar cf $BIN_DIR/plugin-lora-ifroglab-$TAG.tar -C $BIN_DIR/tmp plugin-lora-ifroglab.js
+          xz -z -9 -e $BIN_DIR/plugin-lora-ifroglab-$TAG.tar
+
+          rm -rf $BIN_DIR/tmp
+
+          # Standalone VERSION file
+          echo -n "$VER" > $BIN_DIR/VERSION
+          echo "TAG=$TAG" >> $GITHUB_ENV
+
+      - name: Generate SBOM
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/anchore/syft/main/install.sh | \
+            sh -s -- -b /usr/local/bin
+
+          mkdir -p sbom-app-demo
+          syft app-demo -o spdx-json=sbom-app-demo/app-demo-spdx.json
+          syft app-demo -o cyclonedx-json=sbom-app-demo/app-demo-cyclonedx.json
+          tar cf sbom-app-demo.tar sbom-app-demo
+          xz -z -9 -e sbom-app-demo.tar
+          mv sbom-app-demo.tar.xz $BIN_DIR/sbom-app-demo.tar.xz
+
+          mkdir -p sbom-lora-ifroglab
+          syft lora-ifroglab -o spdx-json=sbom-lora-ifroglab/lora-ifroglab-spdx.json
+          syft lora-ifroglab -o cyclonedx-json=sbom-lora-ifroglab/lora-ifroglab-cyclonedx.json
+          tar cf sbom-lora-ifroglab.tar sbom-lora-ifroglab
+          xz -z -9 -e sbom-lora-ifroglab.tar
+          mv sbom-lora-ifroglab.tar.xz $BIN_DIR/sbom-lora-ifroglab.tar.xz
+
+      - name: Create SHA256SUMS
+        run: |
+          cd $BIN_DIR
+          sha256sum * > SHA256SUMS
+
+      - name: Download ghr
+        run: |
+          curl -L https://github.com/tcnksm/ghr/releases/download/$GHR_VER/ghr_${GHR_VER}_linux_amd64.tar.gz | \
+            tar xz -C /tmp
+          sudo mv /tmp/ghr_${GHR_VER}_linux_amd64/ghr /usr/local/bin/ghr
+
+      - name: Create GitHub Release
+        run: |
+          ghr -t ${{ secrets.GITHUB_TOKEN }} \
+            -u ${{ github.repository_owner }} \
+            -r ${{ github.event.repository.name }} \
+            -n "$TAG" \
+            $TAG $BIN_DIR/

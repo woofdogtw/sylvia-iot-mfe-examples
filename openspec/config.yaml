@@ -1,0 +1,38 @@
+schema: spec-driven
+
+context: |
+  Project: Collection of MFE plugin examples for the Sylvia-IoT IoT platform shell.
+  Repo: https://github.com/woofdogtw/sylvia-iot-mfe-examples
+  Shell Repo: https://github.com/woofdogtw/sylvia-iot-gui-genai
+  Platform Docs: https://woofdogtw.github.io/sylvia-iot-core
+
+  Structure:
+  - Each subdirectory is an independent MFE plugin with its own tech stack and build system.
+  - Plugins compile to dist/plugin.js as ES modules loaded by the shell at runtime.
+  - If Vue/Quasar are used, they are externals — provided by the shell, not bundled.
+
+  Current plugins:
+  - lora-ifroglab/ — LoRa iFrogLab network provider example (Vue 3, Quasar v2, Vite)
+
+  Shell integration contract (all plugins):
+  - Plugin interface: { id, name, category, order?, routes?, menuItems? }
+  - Categories: core | data | router | applications | networks
+  - HTTP client: window.sylviaShell.httpClient (token injection, 401 retry, redirect)
+  - Runtime config: window.config.<pluginKey>.baseUrl
+  - Hash routing; plugin routes nest under the shell's root route
+
+  OpenSpec conventions:
+  - Change names are prefixed with the plugin directory: {plugin}-{feature}
+    e.g., lora-ifroglab-data-viewer
+  - Each plugin's tech stack and API details live in that change's design.md
+  - Specs archived to openspec/specs/{plugin}/ after completion
+
+  Conventions:
+  - All code and comments MUST be in English
+  - AI agents MAY git add but MUST NEVER git commit
+  - NEVER access /mnt/* paths
+
+rules:
+  tasks:
+    - Use checklist format (- [ ] item) for all task items
+    - Group tasks by phase with ## N. Phase Name headers
