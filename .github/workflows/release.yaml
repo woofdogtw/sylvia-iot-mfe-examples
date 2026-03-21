@@ -6,7 +6,7 @@ on:
       - 'v*'
 
 env:
-  GHR_VER: v0.17.0
+  GHR_VER: v0.18.0
   BIN_DIR: dist
 
 jobs:
@@ -16,10 +16,10 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
-          node-version: '22'
+          node-version: '24'
 
       - name: Build app-demo
         run: |
@@ -40,12 +40,12 @@ jobs:
           mkdir -p $BIN_DIR/tmp
 
           cp app-demo/dist/plugin.js $BIN_DIR/tmp/plugin-app-demo.js
-          tar cf $BIN_DIR/plugin-app-demo-$TAG.tar -C $BIN_DIR/tmp plugin-app-demo.js
-          xz -z -9 -e $BIN_DIR/plugin-app-demo-$TAG.tar
+          tar cf $BIN_DIR/plugin-app-demo.tar -C $BIN_DIR/tmp plugin-app-demo.js
+          xz -z -9 -e $BIN_DIR/plugin-app-demo.tar
 
           cp lora-ifroglab/dist/plugin.js $BIN_DIR/tmp/plugin-lora-ifroglab.js
-          tar cf $BIN_DIR/plugin-lora-ifroglab-$TAG.tar -C $BIN_DIR/tmp plugin-lora-ifroglab.js
-          xz -z -9 -e $BIN_DIR/plugin-lora-ifroglab-$TAG.tar
+          tar cf $BIN_DIR/plugin-lora-ifroglab.tar -C $BIN_DIR/tmp plugin-lora-ifroglab.js
+          xz -z -9 -e $BIN_DIR/plugin-lora-ifroglab.tar
 
           rm -rf $BIN_DIR/tmp
 
