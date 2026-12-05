@@ -1,6 +1,6 @@
 {
   "name": "mfe-app-demo",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "App Demo MFE plugin for the Sylvia-IoT shell (React)",
   "type": "module",
   "scripts": {
@@ -8,15 +8,15 @@
     "dev": "vite"
   },
   "devDependencies": {
-    "@vitejs/plugin-react": "^6.0.1",
-    "vite": "^8.0.1"
+    "@vitejs/plugin-react": "^6.3.1",
+    "vite": "^8.4.1"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
-    "@mui/material": "^7.3.9",
-    "echarts": "^5.6.0",
-    "react": "^19.2.4",
-    "react-dom": "^19.2.4"
+    "@mui/material": "^9.6.0",
+    "echarts": "^6.1.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }

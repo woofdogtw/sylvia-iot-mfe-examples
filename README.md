@@ -22,7 +22,7 @@ LoRa iFrogLab network provider data viewer.
 
 General application demo showing dashboard gauges, uplink data, and downlink data.
 
-- **Stack**: React 18 + MUI + ECharts + Vite
+- **Stack**: React 19 + MUI + ECharts + Vite
 - **Tabs**: Dashboard, UL Data, DL Data
 - **Category**: `applications`
 
