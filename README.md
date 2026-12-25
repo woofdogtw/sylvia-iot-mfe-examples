@@ -41,6 +41,8 @@ React plugins bundle their own runtime.
 
 Tagged releases publish pre-built plugin files:
 
-- `plugin-app-demo-<tag>.tar.xz`
-- `plugin-lora-ifroglab-<tag>.tar.xz`
-- `sbom-app-demo.tar.xz` / `sbom-lora-ifroglab.tar.xz` (SPDX + CycloneDX)
+- `plugin-app-demo.tar.xz` / `plugin-lora-ifroglab.tar.xz`: the `plugin-<name>.js` file of each plugin
+- `sbom-app-demo.tar.xz` / `sbom-lora-ifroglab.tar.xz`: the software bill of materials of each plugin, in CycloneDX and SPDX formats. It lists the npm packages bundled into the plugin file; vue and quasar are provided by the shell.
+- `VERSION` and `SHA256SUMS`
+
+A daily workflow audits the npm packages of the latest release for security advisories.

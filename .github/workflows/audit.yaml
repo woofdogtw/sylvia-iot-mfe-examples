@@ -1,0 +1,45 @@
+name: Audit release
+# Checks the dependencies of the latest release for security advisories every day. Advisories fail
+# the job so that GitHub sends a notification email.
+on:
+  schedule:
+    - cron: "20 0 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/audit.yaml
+permissions:
+  contents: read
+jobs:
+  audit:
+    name: Audit the latest release
+    runs-on: ubuntu-26.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check out the latest release
+        run: |
+          TAG=$(gh release view --json tagName -q .tagName)
+          git -c advice.detachedHead=false checkout ${TAG}
+      - name: Install Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+      # The plugin files bundle the runtime dependencies, so they are audited through the lock
+      # files. Development dependencies (build tools) are not shipped. vue and quasar are provided
+      # by the shell, which audits them in its own repository.
+      - name: Audit app-demo
+        # Pull requests only check the workflow: they must not fail because of the release.
+        continue-on-error: ${{ github.event_name == 'pull_request' }}
+        working-directory: app-demo
+        run: npm audit --omit=dev --package-lock-only
+      - name: Audit lora-ifroglab
+        if: ${{ !cancelled() }}
+        continue-on-error: ${{ github.event_name == 'pull_request' }}
+        working-directory: lora-ifroglab
+        run: npm audit --omit=dev --package-lock-only

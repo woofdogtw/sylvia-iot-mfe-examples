@@ -21,16 +21,24 @@ jobs:
         with:
           node-version: '26'
 
+      # Each SBOM is generated before its build: the build writes to `node_modules`, and npm then no
+      # longer uses its record of the installed packages, which holds the package checksums.
       - name: Build app-demo
         run: |
           cd app-demo
           npm ci
+          mkdir -p ../sbom-app-demo
+          ./node_modules/.bin/cyclonedx-npm --omit dev --spec-version 1.6 --output-reproducible \
+            --output-file ../sbom-app-demo/app-demo-cyclonedx.json
           npm run build
 
       - name: Build lora-ifroglab
         run: |
           cd lora-ifroglab
           npm ci
+          mkdir -p ../sbom-lora-ifroglab
+          ./node_modules/.bin/cyclonedx-npm --omit dev --spec-version 1.6 --output-reproducible \
+            --output-file ../sbom-lora-ifroglab/lora-ifroglab-cyclonedx.json
           npm run build
 
       - name: Prepare release artifacts
@@ -52,25 +60,23 @@ jobs:
           # Standalone VERSION file
           echo -n "$VER" > $BIN_DIR/VERSION
           echo "TAG=$TAG" >> $GITHUB_ENV
+          echo "VER=$VER" >> $GITHUB_ENV
 
       - name: Generate SBOM
+        # The CycloneDX files are written by the build steps. They list the packages that ship in
+        # the plugin files, without the development dependencies (build tools). cyclonedx-npm is a
+        # development dependency, so the lock files pin it. npm and Syft cannot write an SPDX file
+        # with the same npm package data, so it is converted from CycloneDX.
         run: |
-          curl -sSfL https://raw.githubusercontent.com/anchore/syft/main/install.sh | \
-            sh -s -- -b /usr/local/bin
-
-          mkdir -p sbom-app-demo
-          syft app-demo -o spdx-json=sbom-app-demo/app-demo-spdx.json
-          syft app-demo -o cyclonedx-json=sbom-app-demo/app-demo-cyclonedx.json
-          tar cf sbom-app-demo.tar sbom-app-demo
-          xz -z -9 -e sbom-app-demo.tar
-          mv sbom-app-demo.tar.xz $BIN_DIR/sbom-app-demo.tar.xz
-
-          mkdir -p sbom-lora-ifroglab
-          syft lora-ifroglab -o spdx-json=sbom-lora-ifroglab/lora-ifroglab-spdx.json
-          syft lora-ifroglab -o cyclonedx-json=sbom-lora-ifroglab/lora-ifroglab-cyclonedx.json
-          tar cf sbom-lora-ifroglab.tar sbom-lora-ifroglab
-          xz -z -9 -e sbom-lora-ifroglab.tar
-          mv sbom-lora-ifroglab.tar.xz $BIN_DIR/sbom-lora-ifroglab.tar.xz
+          CREATED=$(TZ=UTC git log -1 --format=%cd --date=format-local:%Y-%m-%dT%H:%M:%SZ)
+          for PLUGIN in app-demo lora-ifroglab; do
+            python3 -I .github/workflows/files/sbom/cdx2spdx.py \
+              sbom-$PLUGIN/$PLUGIN-cyclonedx.json sbom-$PLUGIN/$PLUGIN-spdx.json \
+              --name mfe-$PLUGIN --version $VER --created $CREATED
+            tar cf sbom-$PLUGIN.tar sbom-$PLUGIN
+            xz -z -9 -e sbom-$PLUGIN.tar
+            mv sbom-$PLUGIN.tar.xz $BIN_DIR/
+          done
 
       - name: Create SHA256SUMS
         run: |
